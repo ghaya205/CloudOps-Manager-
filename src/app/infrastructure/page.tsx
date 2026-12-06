@@ -136,30 +136,63 @@ export default function InfrastructurePage() {
   return (
     <div className="space-y-8">
       {/* Page heading */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Server size={16} />
-            <span>Workspace / Infrastructure</span>
+<div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+  <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-blue-500/5 blur-3xl" />
+
+  <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+    <div className="space-y-4">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+        <span>Workspace</span>
+        <span className="text-[var(--text-muted)]">/</span>
+        <span className="text-blue-500">Infrastructure</span>
+      </div>
+
+      {/* Title */}
+      <div>
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+            <Server size={25} />
           </div>
 
-          <h1 className="mt-2 text-2xl font-bold text-[var(--foreground)]">
-            Infrastructure
-          </h1>
-
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Manage and monitor your infrastructure resources.
-          </p>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
+              Infrastructure
+            </h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Infrastructure & Resource Management
+            </p>
+          </div>
         </div>
-
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
-        >
-          <Plus size={18} />
-          Add Server
-        </button>
       </div>
+
+      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        Monitor your infrastructure, manage server resources and maintain visibility over your IT environment from one centralized workspace.
+      </p>
+    </div>
+
+    {/* Actions */}
+    <div className="relative flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-40" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-500" />
+        </span>
+        <span className="text-xs font-semibold text-[var(--text-secondary)]">
+          Infrastructure Active
+        </span>
+      </div>
+
+      <button
+        onClick={() => setShowModal(true)}
+        className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700"
+      >
+        <Plus size={18} />
+        Add Server
+      </button>
+    </div>
+  </div>
+</div>
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -200,7 +233,7 @@ export default function InfrastructurePage() {
                 <p className="text-sm text-[var(--text-secondary)]">
                   {item.label}
                 </p>
-                <Icon size={20} className={item.color} />
+                <Icon size={40} className={item.color} />
               </div>
 
               <p className="mt-3 text-3xl font-bold text-[var(--foreground)]">
