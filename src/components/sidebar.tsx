@@ -1,9 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import {
   LayoutDashboard,
@@ -34,11 +33,13 @@ const navigation = [
   { name: "Settings", href: "/settings", section: "settings", icon: Settings },
 ];
 
-export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+type SidebarProps = {
+  collapsed: boolean;
+  onToggle: () => void;
+};
 
+export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
 
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -49,7 +50,6 @@ export function Sidebar() {
 
   const handleLogout = () => {
     logout();
-    router.push("/login");
   };
 
   return (
@@ -78,9 +78,9 @@ export function Sidebar() {
         </div>
 
         <button
-          onClick={() => setCollapsed(!collapsed)}
+          onClick={onToggle}
           className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
-          aria-label="Toggle sidebar"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
             <ChevronRight size={18} />
@@ -136,7 +136,6 @@ export function Sidebar() {
 
       {/* Bottom actions */}
       <div className="mt-auto space-y-2 border-t border-white/10 p-4">
-
         {/* Theme */}
         <button
           onClick={toggleTheme}

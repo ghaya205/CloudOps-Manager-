@@ -16,12 +16,20 @@ export function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [search, setSearch] = useState("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <Sidebar />
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed((prev) => !prev)}
+      />
 
-      <main className="ml-64 min-h-screen transition-all duration-300">
+      <main
+        className={`min-h-screen transition-all duration-300 ${
+          sidebarCollapsed ? "ml-20" : "ml-64"
+        }`}
+      >
         {/* Top navigation */}
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-8">
           <div>
