@@ -13,6 +13,7 @@ import {
   Clock,
   TrendingUp,
   TrendingDown,
+  Bold,
 } from "lucide-react";
 import {
   Area,
@@ -316,9 +317,9 @@ export default function MonitoringPage() {
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-bold text-[var(--foreground)]">
-              Performance Overview
-            </h2>
+            <h1 className="font-bold text-[var(--foreground)]">
+              <Bold>Performance Overview</Bold>
+            </h1>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Resource utilization over time
             </p>
