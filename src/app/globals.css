@@ -1,8 +1,32 @@
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f4f7fc;
+  --surface: #ffffff;
+  --surface-secondary: #f8faff;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: #eff6ff;
+  --primary-border: #bfdbfe;
+  --foreground: #172554;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --success: #16a34a;
+  --success-light: #dcfce7;
+  --warning: #f59e0b;
+  --warning-light: #fef3c7;
+  --danger: #dc2626;
+  --danger-light: #fee2e2;
+  --sidebar: #0f172a;
+  --sidebar-text: #cbd5e1;
+  --sidebar-active: #2563eb;
+  --chart-primary: #2563eb;
+  --chart-secondary: #06b6d4;
+  --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.04);
+  --radius-card: 14px;
 }
 
 @theme inline {
@@ -12,15 +36,70 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #080f1f;
+  --surface: #111c30;
+  --surface-secondary: #17243b;
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-light: #172d50;
+  --primary-border: #254b80;
+  --foreground: #e2e8f0;
+  --text-secondary: #a1aec3;
+  --text-muted: #718096;
+  --border: #25344d;
+  --success: #4ade80;
+  --success-light: #153b30;
+  --warning: #fbbf24;
+  --warning-light: #493719;
+  --danger: #f87171;
+  --danger-light: #491f2a;
+  --sidebar: #070d19;
+  --sidebar-text: #cbd5e1;
+  --sidebar-active: #2563eb;
+  --chart-primary: #60a5fa;
+  --chart-secondary: #22d3ee;
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.dashboard-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.primary-button {
+  background: var(--primary);
+  color: white;
+  border-radius: 9px;
+  padding: 10px 16px;
+  transition: background-color 0.2s ease;
+}
+
+.primary-button:hover {
+  background: var(--primary-hover);
+}
+
+::selection {
+  background: var(--primary);
+  color: white;
 }
