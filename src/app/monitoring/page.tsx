@@ -24,7 +24,7 @@ import {
   YAxis,
 } from "recharts";
 
-type Period = "1h" | "6h" | "24h" | "7d";
+type Period = "1h" | "6h" | "24h" | "7d" ;
 
 const monitoringData = {
   "1h": [
@@ -241,10 +241,9 @@ export default function MonitoringPage() {
               </div>
             </div>
 
-            <p className="max-w-xl text-sm leading-6 text-[var(--text-secondary)]">
-              Monitor CPU, memory, storage and network performance
-              across your infrastructure in one centralized dashboard.
-            </p>
+            <div className="mt-1 text-sm text-[var(--text-secondary)]">
+              Monitor CPU, memory, storage and network performance across your infrastructure in one centralized dashboard.
+            </div>
           </div>
 
           <div className="relative flex flex-wrap items-center gap-3">
