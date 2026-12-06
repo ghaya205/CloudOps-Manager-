@@ -485,7 +485,7 @@ export default function IncidentsPage() {
                   rows={3}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Provide details about the incident"
+                  placeholder="Provide more details about the incident"
                   className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-blue-500"
                 />
               </div>
