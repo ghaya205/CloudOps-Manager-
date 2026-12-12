@@ -1,4 +1,49 @@
+## 🖥️ CloudOps Manager Dashboard
 
+CloudOps Manager provides a modern and interactive dashboard designed to centralize cloud infrastructure monitoring and operational management.
+
+The dashboard features a clean, responsive interface with a professional blue design, offering administrators and DevOps engineers a unified view of their infrastructure.
+
+### Dashboard Overview
+
+<!-- Add your dashboard screenshot here -->
+![CloudOps Manager Dashboard](docs/dash1.png)
+![CloudOps Manager Dashboard](docs/dash2.png)
+### Key Features
+
+- **Infrastructure Overview:** Centralized view of infrastructure resources and operational indicators.
+- **Monitoring:** Visual monitoring of resource utilization and system performance.
+- **Incident Management:** Track, organize, and manage infrastructure incidents.
+- **Alert Management:** Review alerts, monitor severity levels, and manage alert statuses.
+- **Smart Search:** Quickly navigate between dashboard sections using the integrated search.
+- **Notifications Center:** Access recent notifications and track unread events.
+- **User Profile & Roles:** Role-aware interface for Admin, DevOps, and Viewer users.
+- **Theme Customization:** Switch between Light Mode and Dark Mode.
+- **Help Center:** Quick access to dashboard sections and application guidance.
+
+### User Interface
+
+The dashboard includes the following sections:
+
+| Section | Description |
+|---|---|
+| Overview | Infrastructure summary and key metrics |
+| Infrastructure | Infrastructure resource management |
+| Monitoring | Performance monitoring and visualization |
+| Incidents | Incident tracking and management |
+| Alerts | Alert monitoring and management |
+| Settings | Application and user preferences |
+
+### Interface Highlights
+
+- Modern blue-themed interface.
+- Responsive dashboard layout.
+- Interactive navigation and dropdown menus.
+- Light and Dark Mode support.
+- Role-based navigation.
+- Reusable React components.
+
+> **Note:** Some dashboard metrics and notification examples currently use demonstration data. Backend integration is being developed separately.
 ## Getting Started
 
 First, run the development server:
