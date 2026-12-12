@@ -524,13 +524,14 @@ export function DashboardLayout({
                   </div>
 
                   <div className="p-2">
-                    <Link
-                      href="/settings"
-                      onClick={closeMenus}
-                      className="block rounded-lg px-3 py-2.5 text-sm text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)]"
-                    >
-                      Account Settings
-                    </Link>
+                    {user?.role === "admin" && (
+                   <Link
+                     href="/settings"
+                     onClick={() => setProfileOpen(false)}
+                          >
+                     Account Settings
+                   </Link>
+)}
 
                     <button
                       onClick={() => {
