@@ -14,13 +14,10 @@ import {
   Cloud,
   ChevronLeft,
   ChevronRight,
-  Sun,
-  Moon,
   CircleUserRound,
   LogOut,
 } from "lucide-react";
 
-import { useTheme } from "@/components/themeProvider";
 import { useAuth } from "@/components/auth/auth-provider";
 import { hasPermission, getRoleLabel } from "@/lib/auth";
 
@@ -40,17 +37,11 @@ type SidebarProps = {
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
-
-  const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
 
   const visibleNavigation = navigation.filter(
     (item) => user && hasPermission(user.role, item.section)
   );
-
-  const handleLogout = () => {
-    logout();
-  };
 
   return (
     <aside
@@ -67,12 +58,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
           {!collapsed && (
             <div className="whitespace-nowrap">
-              <h1 className="text-sm font-bold text-white">
-                CloudOps
-              </h1>
-              <p className="text-xs text-slate-400">
-                Manager Platform
-              </p>
+              <h1 className="text-sm font-bold text-white">CloudOps</h1>
+              <p className="text-xs text-slate-400">Manager Platform</p>
             </div>
           )}
         </div>
@@ -82,11 +69,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {collapsed ? (
-            <ChevronRight size={18} />
-          ) : (
-            <ChevronLeft size={18} />
-          )}
+          {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </div>
 
@@ -136,27 +119,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
       {/* Bottom actions */}
       <div className="mt-auto space-y-2 border-t border-white/10 p-4">
-        {/* Theme */}
-        <button
-          onClick={toggleTheme}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/10 hover:text-white"
-          title={collapsed ? "Change theme" : undefined}
-        >
-          {theme === "light" ? (
-            <Moon size={19} />
-          ) : (
-            <Sun size={19} />
-          )}
-
-          {!collapsed && (
-            <span>
-              {theme === "light" ? "Dark mode" : "Light mode"}
-            </span>
-          )}
-        </button>
-
         {/* User information */}
-        <div className="flex items-center gap-3 border-t border-white/10 pt-4">
+        <div className="flex items-center gap-3 px-2 py-2">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/20 text-blue-300">
             <CircleUserRound size={21} />
           </div>
@@ -175,7 +139,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
         {/* Logout */}
         <button
-          onClick={handleLogout}
+          onClick={logout}
           title={collapsed ? "Logout" : undefined}
           className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
         >
