@@ -20,7 +20,7 @@ Schéma : `docs/cloudops-infra-complete.png`
 - [CI/CD](#10-cicd)
 - [Prérequis côté application](#11-prérequis-côté-application)
 - [Coûts](#12-coûts)
-- [Questions et réponses](#13-questions-dentretien)
+- [Questions et réponses](#13-questions-et-réponses)
 - [Limites et améliorations](#14-limites-et-améliorations)
 
 ---
