@@ -20,7 +20,7 @@ Schéma : `docs/cloudops-infra-complete.png`
 - [CI/CD](#10-cicd)
 - [Prérequis côté application](#11-prérequis-côté-application)
 - [Coûts](#12-coûts)
-- [Questions d'entretien](#13-questions-dentretien)
+- [Questions et réponses](#13-questions-dentretien)
 - [Limites et améliorations](#14-limites-et-améliorations)
 
 ---
@@ -281,7 +281,7 @@ Les postes les plus coûteux, **facturés même sans trafic** : NAT Gateways (×
 
 ---
 
-## 13. Questions d'entretien
+## 13. Questions et réponses
 
 **1. Pourquoi des subnets privés pour l'application ?**
 Pour qu'aucune instance ne soit joignable directement depuis Internet. Seul l'ALB l'est. Les EC2 n'ont pas d'IP publique et sortent via le NAT.
