@@ -2,6 +2,9 @@
 "use client";
 
 import { useState } from "react";
+import { api } from "@/lib/api";
+import { useAuth } from "@/components/auth/auth-provider";
+import { getRoleLabel } from "@/lib/auth";
 import {
   Settings,
   User,
@@ -28,11 +31,14 @@ export default function SettingsPage() {
     dateFormat: "DD/MM/YYYY",
   });
 
+  const { user, updateUser } = useAuth();
   const [profile, setProfile] = useState({
-    name: "Administrator",
-    email: "admin@cloudops.local",
-    role: "Administrator",
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    role: user ? getRoleLabel(user.role) : "",
   });
+  const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "" });
+  const [saveError, setSaveError] = useState("");
 
   const [notifications, setNotifications] = useState({
     critical: true,
@@ -76,9 +82,23 @@ export default function SettingsPage() {
     },
   ];
 
-  const saveSettings = () => {
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 2500);
+  const saveSettings = async () => {
+    setSaveError("");
+    try {
+      if (activeTab === "Profile") {
+        updateUser(
+          await api("/auth/me", "PATCH", { name: profile.name, email: profile.email }),
+        );
+      }
+      if (activeTab === "Security" && passwords.newPassword) {
+        await api("/auth/me", "PATCH", passwords);
+        setPasswords({ currentPassword: "", newPassword: "" });
+      }
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2500);
+    } catch (e) {
+      setSaveError((e as Error).message);
+    }
   };
 
   const toggleNotification = (key: keyof typeof notifications) => {
@@ -400,6 +420,17 @@ export default function SettingsPage() {
                 </button>
               </div>
 
+              {(["currentPassword", "newPassword"] as const).map((key) => (
+                <input
+                  key={key}
+                  type="password"
+                  value={passwords[key]}
+                  onChange={(e) => setPasswords({ ...passwords, [key]: e.target.value })}
+                  placeholder={key === "currentPassword" ? "Current password" : "New password (8 characters minimum)"}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)]"
+                />
+              ))}
+
               <div>
                 <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
                   Session timeout
@@ -426,7 +457,7 @@ export default function SettingsPage() {
           {/* Save */}
           <div className="mt-8 flex flex-col justify-between gap-4 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center">
             <p className="text-xs text-[var(--text-secondary)]">
-              Changes are currently stored in this page's local state.
+              {saveError || "Only profile and password changes are saved to the server."}
             </p>
 
             <button
