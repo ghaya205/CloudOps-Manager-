@@ -2,10 +2,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAlerts, severityLabel } from "@/lib/alerts";
 import {
   AlertTriangle,
   Search,
-  Plus,
   X,
   Clock,
   CheckCircle2,
@@ -13,11 +13,10 @@ import {
   Activity,
   Server,
   CalendarDays,
-  Trash2,
   Eye,
 } from "lucide-react";
 
-type Priority = "Critical" | "High" | "Medium" | "Low";
+type Priority = "Critical" | "Warning" | "Info";
 type IncidentStatus = "Open" | "In Progress" | "Resolved";
 
 type Incident = {
@@ -32,69 +31,16 @@ type Incident = {
   assignee: string;
 };
 
-const initialIncidents: Incident[] = [
-  {
-    id: "INC-001",
-    title: "High CPU utilization detected",
-    description: "CPU usage has exceeded the critical threshold on the production database server.",
-    server: "PROD-DB-01",
-    category: "Performance",
-    priority: "Critical",
-    status: "Open",
-    date: "2026-12-06 09:15",
-    assignee: "DevOps Team",
-  },
-  {
-    id: "INC-002",
-    title: "Database connection timeout",
-    description: "Multiple database connection requests are timing out.",
-    server: "PROD-DB-01",
-    category: "Database",
-    priority: "High",
-    status: "In Progress",
-    date: "2026-12-06 08:40",
-    assignee: "Backend Team",
-  },
-  {
-    id: "INC-003",
-    title: "Disk usage approaching limit",
-    description: "Storage utilization has reached 88% on the backup server.",
-    server: "BACKUP-01",
-    category: "Storage",
-    priority: "Medium",
-    status: "Open",
-    date: "2026-12-05 16:30",
-    assignee: "Infrastructure Team",
-  },
-  {
-    id: "INC-004",
-    title: "Web service temporarily unavailable",
-    description: "The staging web service experienced an interruption.",
-    server: "STAGING-01",
-    category: "Availability",
-    priority: "High",
-    status: "Resolved",
-    date: "2026-12-05 13:20",
-    assignee: "DevOps Team",
-  },
-  {
-    id: "INC-005",
-    title: "Memory usage above warning threshold",
-    description: "Memory utilization has exceeded the configured warning threshold.",
-    server: "PROD-WEB-01",
-    category: "Performance",
-    priority: "Low",
-    status: "Resolved",
-    date: "2026-12-04 11:05",
-    assignee: "Infrastructure Team",
-  },
-];
+const incidentStatus = {
+  OPEN: "Open",
+  ACKNOWLEDGED: "In Progress",
+  RESOLVED: "Resolved",
+} as const;
 
 const priorityStyles: Record<Priority, string> = {
   Critical: "bg-red-500/10 text-red-500",
-  High: "bg-orange-500/10 text-orange-500",
-  Medium: "bg-amber-500/10 text-amber-600",
-  Low: "bg-blue-500/10 text-blue-500",
+  Warning: "bg-amber-500/10 text-amber-600",
+  Info: "bg-blue-500/10 text-blue-500",
 };
 
 const statusStyles: Record<IncidentStatus, string> = {
@@ -104,21 +50,26 @@ const statusStyles: Record<IncidentStatus, string> = {
 };
 
 export default function IncidentsPage() {
-  const [incidents, setIncidents] = useState(initialIncidents);
+  const { data, error, act } = useAlerts();
+  const incidents = useMemo<Incident[]>(
+    () =>
+      (data ?? []).map((a) => ({
+        id: a.id,
+        title: a.message,
+        description: a.comment ?? a.message,
+        server: a.server.name,
+        category: a.rule?.metric ?? "Other",
+        priority: severityLabel[a.severity],
+        status: incidentStatus[a.status],
+        date: new Date(a.openedAt).toLocaleString(),
+        assignee: "Unassigned",
+      })),
+    [data],
+  );
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
-  const [showModal, setShowModal] = useState(false);
-
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    server: "",
-    category: "Performance",
-    priority: "Medium" as Priority,
-    assignee: "DevOps Team",
-  });
+  const [selectedId, setSelectedIncident] = useState<string | null>(null);
 
   const filteredIncidents = useMemo(() => {
     return incidents.filter((incident) => {
@@ -144,51 +95,7 @@ export default function IncidentsPage() {
   const resolvedCount = incidents.filter((i) => i.status === "Resolved").length;
   const criticalCount = incidents.filter((i) => i.priority === "Critical" && i.status !== "Resolved").length;
 
-  const createIncident = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const newIncident: Incident = {
-      id: `INC-${String(Date.now()).slice(-6)}`,
-      title: form.title,
-      description: form.description,
-      server: form.server,
-      category: form.category,
-      priority: form.priority,
-      status: "Open",
-      date: new Date().toLocaleString(),
-      assignee: form.assignee,
-    };
-
-    setIncidents((current) => [newIncident, ...current]);
-    setForm({
-      title: "",
-      description: "",
-      server: "",
-      category: "Performance",
-      priority: "Medium",
-      assignee: "DevOps Team",
-    });
-    setShowModal(false);
-  };
-
-  const updateStatus = (id: string, status: IncidentStatus) => {
-    setIncidents((current) =>
-      current.map((incident) =>
-        incident.id === id ? { ...incident, status } : incident
-      )
-    );
-
-    setSelectedIncident((current) =>
-      current?.id === id ? { ...current, status } : current
-    );
-  };
-
-  const deleteIncident = (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this incident?")) return;
-
-    setIncidents((current) => current.filter((incident) => incident.id !== id));
-    setSelectedIncident(null);
-  };
+  const selectedIncident = incidents.find((i) => i.id === selectedId);
 
   return (
     <div className="space-y-8">
@@ -225,13 +132,6 @@ export default function IncidentsPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700"
-          >
-            <Plus size={20} />
-            Create Incident
-          </button>
         </div>
       </div>
 
@@ -330,9 +230,8 @@ export default function IncidentsPage() {
             >
               <option value="All">All priorities</option>
               <option value="Critical">Critical</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
+              <option value="Warning">Warning</option>
+              <option value="Info">Info</option>
             </select>
 
             <select
@@ -365,7 +264,7 @@ export default function IncidentsPage() {
             <tbody className="divide-y divide-[var(--border)]">
               {filteredIncidents.map((incident) => (
                 <tr
-                  key={incident.id}
+                  key={incident.id.slice(0, 8)}
                   className="transition hover:bg-[var(--surface-secondary)]"
                 >
                   <td className="px-5 py-4">
@@ -410,20 +309,13 @@ export default function IncidentsPage() {
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-1">
                       <button
-                        onClick={() => setSelectedIncident(incident)}
+                        onClick={() => setSelectedIncident(incident.id)}
                         title="View incident"
                         className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-blue-500/10 hover:text-blue-500"
                       >
                         <Eye size={17} />
                       </button>
 
-                      <button
-                        onClick={() => deleteIncident(incident.id)}
-                        title="Delete incident"
-                        className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-red-500/10 hover:text-red-500"
-                      >
-                        <Trash2 size={17} />
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -432,7 +324,7 @@ export default function IncidentsPage() {
               {filteredIncidents.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-5 py-12 text-center text-[var(--text-secondary)]">
-                    No incidents found.
+                    {error || (data ? "No incidents found." : "Loading...")}
                   </td>
                 </tr>
               )}
@@ -445,139 +337,6 @@ export default function IncidentsPage() {
         </div>
       </div>
 
-      {/* Create Incident Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[var(--foreground)]">
-                Create New Incident
-              </h2>
-              <button
-                onClick={() => setShowModal(false)}
-                className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)]"
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={createIncident} className="mt-5 space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                  Incident title
-                </label>
-                <input
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="Describe the incident"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                  Description
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Provide more details about the incident"
-                  className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                    Server
-                  </label>
-                  <input
-                    required
-                    value={form.server}
-                    onChange={(e) => setForm({ ...form, server: e.target.value })}
-                    placeholder="PROD-WEB-01"
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                    Category
-                  </label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none"
-                  >
-                    <option>Performance</option>
-                    <option>Database</option>
-                    <option>Network</option>
-                    <option>Storage</option>
-                    <option>Availability</option>
-                    <option>Security</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                    Priority
-                  </label>
-                  <select
-                    value={form.priority}
-                    onChange={(e) => setForm({ ...form, priority: e.target.value as Priority })}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none"
-                  >
-                    <option>Low</option>
-                    <option>Medium</option>
-                    <option>High</option>
-                    <option>Critical</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
-                    Assigned team
-                  </label>
-                  <select
-                    value={form.assignee}
-                    onChange={(e) => setForm({ ...form, assignee: e.target.value })}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none"
-                  >
-                    <option>DevOps Team</option>
-                    <option>Backend Team</option>
-                    <option>Infrastructure Team</option>
-                    <option>Network Team</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)]"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-                >
-                  Create Incident
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* Incident Details Modal */}
       {selectedIncident && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -585,7 +344,7 @@ export default function IncidentsPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold text-blue-500">
-                  {selectedIncident.id}
+                  {selectedIncident.id.slice(0, 8)}
                 </p>
                 <h2 className="mt-2 text-lg font-bold text-[var(--foreground)]">
                   {selectedIncident.title}
@@ -634,11 +393,12 @@ export default function IncidentsPage() {
               </label>
               <select
                 value={selectedIncident.status}
-                onChange={(e) => updateStatus(selectedIncident.id, e.target.value as IncidentStatus)}
+                disabled={selectedIncident.status === "Resolved"}
+                onChange={(e) => act(selectedIncident.id, e.target.value === "Resolved" ? "resolve" : "acknowledge")}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-blue-500"
               >
-                <option>Open</option>
-                <option>In Progress</option>
+                <option disabled={selectedIncident.status !== "Open"}>Open</option>
+                <option disabled={selectedIncident.status !== "Open"}>In Progress</option>
                 <option>Resolved</option>
               </select>
             </div>
