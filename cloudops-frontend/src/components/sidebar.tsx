@@ -18,6 +18,7 @@ import {
   LogOut,
 } from "lucide-react";
 
+import { useAlerts } from "@/lib/alerts";
 import { useAuth } from "@/components/auth/auth-provider";
 import { hasPermission, getRoleLabel } from "@/lib/auth";
 
@@ -38,6 +39,8 @@ type SidebarProps = {
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { data } = useAlerts();
+  const openCount = data?.filter((a) => a.status !== "RESOLVED").length ?? 0;
 
   const visibleNavigation = navigation.filter(
     (item) => user && hasPermission(user.role, item.section)
@@ -106,9 +109,9 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
                 {!collapsed && <span>{item.name}</span>}
 
-                {!collapsed && item.name === "Alerts" && (
+                {!collapsed && item.name === "Alerts" && openCount > 0 && (
                   <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                    3
+                    {openCount}
                   </span>
                 )}
               </Link>
