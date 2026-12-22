@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAlerts, severityLabel } from "@/lib/alerts";
 import {
   Bell,
   Search,
@@ -19,63 +20,11 @@ import {
 type Severity = "Critical" | "Warning" | "Info";
 type AlertStatus = "Active" | "Acknowledged" | "Resolved";
 
-type AlertItem = {
-  id: string;
-  title: string;
-  message: string;
-  source: string;
-  severity: Severity;
-  status: AlertStatus;
-  time: string;
-};
-
-const initialAlerts: AlertItem[] = [
-  {
-    id: "ALT-001",
-    title: "Critical CPU Usage",
-    message: "CPU utilization exceeded 90% on production database.",
-    source: "PROD-DB-01",
-    severity: "Critical",
-    status: "Active",
-    time: "10:42 AM",
-  },
-  {
-    id: "ALT-002",
-    title: "High Memory Usage",
-    message: "Memory utilization reached 82% of available capacity.",
-    source: "PROD-WEB-01",
-    severity: "Warning",
-    status: "Active",
-    time: "10:28 AM",
-  },
-  {
-    id: "ALT-003",
-    title: "Server Offline",
-    message: "No heartbeat received from the staging server.",
-    source: "STAGING-01",
-    severity: "Critical",
-    status: "Acknowledged",
-    time: "09:55 AM",
-  },
-  {
-    id: "ALT-004",
-    title: "Disk Space Warning",
-    message: "Disk usage has reached 85% on the backup server.",
-    source: "BACKUP-01",
-    severity: "Warning",
-    status: "Resolved",
-    time: "Yesterday",
-  },
-  {
-    id: "ALT-005",
-    title: "Scheduled Backup Completed",
-    message: "The scheduled backup operation completed successfully.",
-    source: "BACKUP-01",
-    severity: "Info",
-    status: "Resolved",
-    time: "Yesterday",
-  },
-];
+const statusLabel = {
+  OPEN: "Active",
+  ACKNOWLEDGED: "Acknowledged",
+  RESOLVED: "Resolved",
+} as const;
 
 const severityStyles: Record<Severity, string> = {
   Critical: "bg-red-500/10 text-red-500",
@@ -90,7 +39,20 @@ const statusStyles: Record<AlertStatus, string> = {
 };
 
 export default function AlertsPage() {
-  const [alerts, setAlerts] = useState(initialAlerts);
+  const { data, error, act } = useAlerts();
+  const alerts = useMemo(
+    () =>
+      (data ?? []).map((a) => ({
+        id: a.id,
+        title: a.rule ? `${a.rule.metric} threshold breached` : "Alert",
+        message: a.message,
+        source: a.server.name,
+        severity: severityLabel[a.severity],
+        status: statusLabel[a.status],
+        time: new Date(a.openedAt).toLocaleString(),
+      })),
+    [data],
+  );
   const [search, setSearch] = useState("");
   const [severityFilter, setSeverityFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -120,14 +82,6 @@ export default function AlertsPage() {
   const criticalCount = alerts.filter(
     (a) => a.severity === "Critical" && a.status !== "Resolved"
   ).length;
-
-  const updateStatus = (id: string, status: AlertStatus) => {
-    setAlerts((current) =>
-      current.map((alert) =>
-        alert.id === id ? { ...alert, status } : alert
-      )
-    );
-  };
 
   return (
     <div className="space-y-8">
@@ -303,7 +257,7 @@ export default function AlertsPage() {
                       {alert.title}
                     </p>
                     <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                      {alert.id} · {alert.message}
+                      {alert.id.slice(0, 8)} · {alert.message}
                     </p>
                   </td>
 
@@ -339,7 +293,7 @@ export default function AlertsPage() {
                       {alert.status === "Active" && (
                         <button
                           onClick={() =>
-                            updateStatus(alert.id, "Acknowledged")
+                            act(alert.id, "acknowledge")
                           }
                           title="Acknowledge"
                           className="rounded-lg p-2 text-blue-500 hover:bg-blue-500/10"
@@ -350,7 +304,7 @@ export default function AlertsPage() {
 
                       {alert.status !== "Resolved" && (
                         <button
-                          onClick={() => updateStatus(alert.id, "Resolved")}
+                          onClick={() => act(alert.id, "resolve")}
                           title="Resolve alert"
                           className="rounded-lg p-2 text-green-500 hover:bg-green-500/10"
                         >
@@ -368,7 +322,7 @@ export default function AlertsPage() {
                     colSpan={6}
                     className="px-5 py-12 text-center text-[var(--text-secondary)]"
                   >
-                    No alerts found.
+                    {error || (data ? "No alerts found." : "Loading...")}
                   </td>
                 </tr>
               )}
