@@ -1,18 +1,16 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
+import { api, fetchAll, useApi, percent, serverStatusLabel, type ApiServer, type Summary, type Trends } from "@/lib/api";
 import {
   Activity,
   Cpu,
   MemoryStick,
-  HardDrive,
   Wifi,
   RefreshCw,
   Server,
   Clock,
-  TrendingUp,
-  TrendingDown,
 } from "lucide-react";
 import {
   Area,
@@ -24,79 +22,9 @@ import {
   YAxis,
 } from "recharts";
 
-type Period = "1h" | "6h" | "24h" | "7d" ;
+type Period = "1h" | "24h" | "7d";
 
-const monitoringData = {
-  "1h": [
-    { time: "18:00", cpu: 32, memory: 55, network: 40 },
-    { time: "18:10", cpu: 38, memory: 58, network: 48 },
-    { time: "18:20", cpu: 35, memory: 61, network: 42 },
-    { time: "18:30", cpu: 48, memory: 64, network: 58 },
-    { time: "18:40", cpu: 42, memory: 62, network: 51 },
-    { time: "18:50", cpu: 55, memory: 68, network: 65 },
-    { time: "19:00", cpu: 43, memory: 66, network: 55 },
-  ],
-  "6h": [
-    { time: "14:00", cpu: 25, memory: 52, network: 35 },
-    { time: "15:00", cpu: 35, memory: 56, network: 45 },
-    { time: "16:00", cpu: 42, memory: 60, network: 48 },
-    { time: "17:00", cpu: 38, memory: 63, network: 52 },
-    { time: "18:00", cpu: 55, memory: 68, network: 65 },
-    { time: "19:00", cpu: 43, memory: 66, network: 55 },
-  ],
-  "24h": [
-    { time: "00:00", cpu: 20, memory: 48, network: 25 },
-    { time: "04:00", cpu: 18, memory: 45, network: 20 },
-    { time: "08:00", cpu: 32, memory: 55, network: 40 },
-    { time: "12:00", cpu: 48, memory: 62, network: 58 },
-    { time: "16:00", cpu: 42, memory: 60, network: 48 },
-    { time: "20:00", cpu: 55, memory: 68, network: 65 },
-  ],
-  "7d": [
-    { time: "Mon", cpu: 35, memory: 52, network: 35 },
-    { time: "Tue", cpu: 42, memory: 58, network: 45 },
-    { time: "Wed", cpu: 38, memory: 55, network: 40 },
-    { time: "Thu", cpu: 48, memory: 62, network: 58 },
-    { time: "Fri", cpu: 55, memory: 68, network: 65 },
-    { time: "Sat", cpu: 30, memory: 50, network: 32 },
-    { time: "Sun", cpu: 43, memory: 66, network: 55 },
-  ],
-};
-
-const servers = [
-  {
-    name: "PROD-WEB-01",
-    ip: "192.168.1.10",
-    cpu: 42,
-    memory: 68,
-    storage: 54,
-    status: "Online",
-  },
-  {
-    name: "PROD-DB-01",
-    ip: "192.168.1.20",
-    cpu: 78,
-    memory: 85,
-    storage: 72,
-    status: "Online",
-  },
-  {
-    name: "DEV-APP-01",
-    ip: "192.168.1.30",
-    cpu: 25,
-    memory: 40,
-    storage: 35,
-    status: "Online",
-  },
-  {
-    name: "BACKUP-01",
-    ip: "192.168.1.40",
-    cpu: 0,
-    memory: 0,
-    storage: 88,
-    status: "Offline",
-  },
-];
+const ranges = { "1h": "hour", "24h": "day", "7d": "week" } as const;
 
 function getMetricStatus(value: number, warning: number, critical: number) {
   if (value >= critical) return "Critical";
@@ -110,7 +38,6 @@ function MetricCard({
   unit,
   icon: Icon,
   color,
-  trend,
   description,
 }: {
   title: string;
@@ -118,7 +45,6 @@ function MetricCard({
   unit?: string;
   icon: React.ElementType;
   color: string;
-  trend: string;
   description: string;
 }) {
   return (
@@ -142,10 +68,6 @@ function MetricCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between">
-        <span className="flex items-center gap-1 text-xs font-medium text-green-500">
-          <TrendingDown size={14} />
-          {trend}
-        </span>
         <span className="text-xs text-[var(--text-secondary)]">
           {description}
         </span>
@@ -159,9 +81,9 @@ function ResourceBar({
   value,
 }: {
   label: string;
-  value: number;
+  value: number | undefined;
 }) {
-  const status = getMetricStatus(value, 70, 90);
+  const status = getMetricStatus(value ?? 0, 70, 90);
 
   const barColor =
     status === "Critical"
@@ -175,13 +97,13 @@ function ResourceBar({
       <div className="mb-1 flex justify-between text-xs">
         <span className="text-[var(--text-secondary)]">{label}</span>
         <span className="font-semibold text-[var(--foreground)]">
-          {value}%
+          {percent(value)}
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-secondary)]">
         <div
           className={`h-full rounded-full transition-all ${barColor}`}
-          style={{ width: `${value}%` }}
+          style={{ width: `${value ?? 0}%` }}
         />
       </div>
     </div>
@@ -190,27 +112,36 @@ function ResourceBar({
 
 export default function MonitoringPage() {
   const [period, setPeriod] = useState<Period>("24h");
-  const [selectedMetric, setSelectedMetric] = useState<
-    "cpu" | "memory" | "network"
-  >("cpu");
-  const [lastUpdated, setLastUpdated] = useState(new Date());
-  const [refreshing, setRefreshing] = useState(false);
+  const [selectedMetric, setSelectedMetric] = useState<"cpu" | "memory">("cpu");
 
-  const chartData = useMemo(
-    () => monitoringData[period],
-    [period]
-  );
+  const load = useCallback(async () => {
+    const [summary, trends, list] = await Promise.all([
+      api<Summary>("/dashboard/summary"),
+      api<Trends>(`/dashboard/trends?range=${ranges[period]}`),
+      fetchAll<ApiServer>("/servers"),
+    ]);
+    return { summary, trends, list, updated: new Date().toLocaleTimeString() };
+  }, [period]);
 
-  const refreshData = () => {
-    setRefreshing(true);
-    setLastUpdated(new Date());
+  const { data, error, reload: refreshData } = useApi(load);
+  const indicators = data?.summary.indicators;
 
-    setTimeout(() => setRefreshing(false), 600);
-  };
+  const chartData = (data?.trends.usageTrend ?? []).map((point) => ({
+    time: new Date(point.time).toLocaleString([], period === "7d" ? { weekday: "short" } : { hour: "2-digit", minute: "2-digit" }),
+    cpu: point.cpuPercent,
+    memory: point.ramPercent,
+  }));
 
-  const onlineServers = servers.filter(
-    (server) => server.status === "Online"
-  ).length;
+  const servers = (data?.list ?? []).map((s) => ({
+    name: s.name,
+    ip: s.ipAddress,
+    cpu: s.latestMetric?.cpuPercent,
+    memory: s.latestMetric?.ramPercent,
+    storage: s.storageGb,
+    status: serverStatusLabel[s.status],
+  }));
+
+  const onlineServers = servers.filter((s) => s.status === "Online").length;
 
   return (
     <div className="space-y-8">
@@ -242,7 +173,7 @@ export default function MonitoringPage() {
             </div>
 
             <div className="mt-1 text-sm text-[var(--text-secondary)]">
-              Monitor CPU, memory, storage and network performance across your infrastructure in one centralized dashboard.
+              Monitor CPU and memory performance across your infrastructure in one centralized dashboard.
             </div>
           </div>
 
@@ -256,59 +187,39 @@ export default function MonitoringPage() {
 
             <button
               onClick={refreshData}
-              disabled={refreshing}
-              className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)] disabled:opacity-60"
+              className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)] "
             >
-              <RefreshCw
-                size={16}
-                className={refreshing ? "animate-spin" : ""}
-              />
+              <RefreshCw size={16} />
               Refresh
             </button>
           </div>
         </div>
       </div>
 
+      {error && <p className="text-sm text-red-500">{error}</p>}
+
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <MetricCard
           title="CPU Usage"
-          value="42.8"
-          unit="%"
+          value={percent(indicators?.averageCpuPercent)}
           icon={Cpu}
           color="bg-blue-500/10 text-blue-500"
-          trend="2.4%"
-          description="vs previous period"
+          description="latest samples"
         />
-
         <MetricCard
           title="Memory Usage"
-          value="68.2"
-          unit="%"
+          value={percent(indicators?.averageRamPercent)}
           icon={MemoryStick}
           color="bg-purple-500/10 text-purple-500"
-          trend="1.8%"
-          description="vs previous period"
+          description="latest samples"
         />
-
-        <MetricCard
-          title="Storage Usage"
-          value="54.6"
-          unit="%"
-          icon={HardDrive}
-          color="bg-amber-500/10 text-amber-500"
-          trend="0.6%"
-          description="vs previous period"
-        />
-
         <MetricCard
           title="Availability"
-          value="99.98"
-          unit="%"
+          value={percent(indicators?.overallAvailabilityPercent)}
           icon={Wifi}
           color="bg-green-500/10 text-green-500"
-          trend="0.02%"
-          description="service uptime"
+          description="last hour"
         />
       </div>
 
@@ -325,7 +236,7 @@ export default function MonitoringPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {(["cpu", "memory", "network"] as const).map((metric) => (
+            {(["cpu", "memory"] as const).map((metric) => (
               <button
                 key={metric}
                 onClick={() => setSelectedMetric(metric)}
@@ -341,7 +252,7 @@ export default function MonitoringPage() {
           </div>
 
           <div className="flex gap-1 rounded-xl bg-[var(--surface-secondary)] p-1">
-            {(["1h", "6h", "24h", "7d"] as const).map((item) => (
+            {(["1h", "24h", "7d"] as const).map((item) => (
               <button
                 key={item}
                 onClick={() => setPeriod(item)}
@@ -412,7 +323,7 @@ export default function MonitoringPage() {
 
         <div className="mt-4 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
           <Clock size={14} />
-          Last updated: {lastUpdated.toLocaleTimeString()}
+          Last updated: {data?.updated ?? "..."}
         </div>
       </div>
 
@@ -470,7 +381,7 @@ export default function MonitoringPage() {
                   </td>
 
                   <td className="px-5 py-4">
-                    <ResourceBar label="Disk" value={server.storage} />
+                    <span className="text-xs text-[var(--text-secondary)]">{server.storage} GB</span>
                   </td>
 
                   <td className="px-5 py-4">
