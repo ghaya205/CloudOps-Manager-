@@ -2,6 +2,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { api, fetchAll, useApi, percent, serverStatusLabel, ALERTS_EVENT, type ApiServer } from "@/lib/api";
+import { useAuth } from "@/components/auth/auth-provider";
 import {
   Server,
   Search,
@@ -18,75 +20,27 @@ import {
 
 type ServerStatus = "Online" | "Offline" | "Maintenance";
 
-type ServerItem = {
-  id: number;
+type Project = {
+  id: string;
   name: string;
-  ip: string;
-  environment: string;
-  os: string;
-  cpu: number;
-  memory: number;
-  storage: number;
-  status: ServerStatus;
+  environments: { id: string; name: string }[];
 };
 
-const initialServers: ServerItem[] = [
-  {
-    id: 1,
-    name: "PROD-WEB-01",
-    ip: "192.168.1.10",
-    environment: "Production",
-    os: "Ubuntu 24.04",
-    cpu: 42,
-    memory: 68,
-    storage: 54,
-    status: "Online",
-  },
-  {
-    id: 2,
-    name: "PROD-DB-01",
-    ip: "192.168.1.20",
-    environment: "Production",
-    os: "Ubuntu 22.04",
-    cpu: 78,
-    memory: 85,
-    storage: 72,
-    status: "Online",
-  },
-  {
-    id: 3,
-    name: "DEV-APP-01",
-    ip: "192.168.1.30",
-    environment: "Development",
-    os: "Debian 12",
-    cpu: 25,
-    memory: 40,
-    storage: 35,
-    status: "Online",
-  },
-  {
-    id: 4,
-    name: "BACKUP-01",
-    ip: "192.168.1.40",
-    environment: "Backup",
-    os: "Ubuntu 22.04",
-    cpu: 0,
-    memory: 0,
-    storage: 88,
-    status: "Offline",
-  },
-  {
-    id: 5,
-    name: "STAGING-01",
-    ip: "192.168.1.50",
-    environment: "Staging",
-    os: "Rocky Linux 9",
-    cpu: 12,
-    memory: 32,
-    storage: 45,
-    status: "Maintenance",
-  },
-];
+const loadServers = () => fetchAll<ApiServer>("/servers");
+const loadProjects = () => fetchAll<Project>("/projects");
+
+const fields = [
+  ["name", "Name", "text"],
+  ["ipAddress", "IP address", "text"],
+  ["provider", "Provider", "text"],
+  ["region", "Region", "text"],
+  ["cpu", "CPU cores", "number"],
+  ["ramGb", "RAM (GB)", "number"],
+  ["storageGb", "Storage (GB)", "number"],
+] as const;
+
+const inputClass =
+  "w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2 text-sm text-[var(--foreground)]";
 
 const statusStyles: Record<ServerStatus, string> = {
   Online: "bg-green-500/10 text-green-600",
@@ -95,7 +49,20 @@ const statusStyles: Record<ServerStatus, string> = {
 };
 
 export default function InfrastructurePage() {
-  const [servers, setServers] = useState(initialServers);
+  const { user } = useAuth();
+  const canWrite = user?.role !== "viewer";
+  const { data, error, reload } = useApi(loadServers);
+  const projects = useApi(loadProjects).data ?? [];
+  const [formError, setFormError] = useState("");
+  const servers = useMemo(
+    () =>
+      (data ?? []).map((s) => ({
+        ...s,
+        ip: s.ipAddress,
+        status: serverStatusLabel[s.status],
+      })),
+    [data],
+  );
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [showModal, setShowModal] = useState(false);
@@ -125,11 +92,34 @@ export default function InfrastructurePage() {
     (server) => server.status === "Maintenance"
   ).length;
 
-  const deleteServer = (id: number) => {
-    if (window.confirm("Are you sure you want to delete this server?")) {
-      setServers((current) =>
-        current.filter((server) => server.id !== id)
-      );
+  const deleteServer = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this server?")) return;
+    try {
+      await api(`/servers/${id}`, "DELETE");
+      window.dispatchEvent(new Event(ALERTS_EVENT));
+      reload();
+    } catch (e) {
+      window.alert((e as Error).message);
+    }
+  };
+
+  const createServer = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError("");
+    const form = new FormData(e.currentTarget);
+    const [projectId, environmentId] = String(form.get("target")).split("|");
+    const values = Object.fromEntries(
+      fields.map(([key, , type]) => [
+        key,
+        type === "number" ? Number(form.get(key)) : String(form.get(key)).trim(),
+      ]),
+    );
+    try {
+      await api("/servers", "POST", { ...values, projectId, environmentId });
+      setShowModal(false);
+      reload();
+    } catch (e) {
+      setFormError((e as Error).message);
     }
   };
 
@@ -183,13 +173,13 @@ export default function InfrastructurePage() {
         </span>
       </div>
 
-      <button
-        onClick={() => setShowModal(true)}
+      {canWrite && <button
+        onClick={() => { setFormError(""); setShowModal(true); }}
         className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700"
       >
         <Plus size={18} />
         Add Server
-      </button>
+      </button>}
     </div>
   </div>
 </div>
@@ -306,13 +296,13 @@ export default function InfrastructurePage() {
                       {server.name}
                     </p>
                     <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                      {server.ip} · {server.os}
+                      {server.ip} · {server.provider} · {server.region}
                     </p>
                   </td>
 
                   <td className="px-5 py-4">
                     <span className="rounded-lg bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-500">
-                      {server.environment}
+                      {server.environment.name}
                     </span>
                   </td>
 
@@ -320,15 +310,15 @@ export default function InfrastructurePage() {
                     <div className="flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
                       <span className="flex items-center gap-1">
                         <Cpu size={14} />
-                        {server.cpu}%
+                        {percent(server.latestMetric?.cpuPercent)}
                       </span>
                       <span className="flex items-center gap-1">
                         <MemoryStick size={14} />
-                        {server.memory}%
+                        {percent(server.latestMetric?.ramPercent)}
                       </span>
                       <span className="flex items-center gap-1">
                         <HardDrive size={14} />
-                        {server.storage}%
+                        {server.storageGb} GB
                       </span>
                     </div>
                   </td>
@@ -342,13 +332,13 @@ export default function InfrastructurePage() {
                   </td>
 
                   <td className="px-5 py-4 text-right">
-                    <button
+                    {canWrite && <button
                       onClick={() => deleteServer(server.id)}
                       title="Delete server"
                       className="rounded-lg p-2 text-[var(--text-secondary)] transition hover:bg-red-500/10 hover:text-red-500"
                     >
                       <MoreVertical size={18} />
-                    </button>
+                    </button>}
                   </td>
                 </tr>
               ))}
@@ -359,7 +349,7 @@ export default function InfrastructurePage() {
                     colSpan={5}
                     className="px-5 py-12 text-center text-[var(--text-secondary)]"
                   >
-                    No servers found.
+                    {error || (data ? "No servers found." : "Loading...")}
                   </td>
                 </tr>
               )}
@@ -390,17 +380,25 @@ export default function InfrastructurePage() {
               </button>
             </div>
 
-            <p className="mt-3 text-sm text-[var(--text-secondary)]">
-              The server creation form will be implemented in the next step,
-              together with validation and API integration.
-            </p>
-
-            <button
-              onClick={() => setShowModal(false)}
-              className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              Close
-            </button>
+            <form onSubmit={createServer} className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto">
+              {fields.map(([key, label, type]) => (
+                <input key={key} name={key} type={type} min={1} required placeholder={label} aria-label={label} className={inputClass} />
+              ))}
+              <select name="target" required aria-label="Project and environment" className={inputClass}>
+                <option value="">Project / environment</option>
+                {projects.flatMap((project) =>
+                  project.environments.map((env) => (
+                    <option key={env.id} value={`${project.id}|${env.id}`}>
+                      {project.name} / {env.name}
+                    </option>
+                  )),
+                )}
+              </select>
+              {formError && <p className="text-sm text-red-500">{formError}</p>}
+              <button type="submit" className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                Create server
+              </button>
+            </form>
           </div>
         </div>
       )}
