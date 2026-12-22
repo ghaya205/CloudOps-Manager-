@@ -1,0 +1,69 @@
+1. Backend – Servers
+servers.service.ts
+- The server list can now show the newest measurement for each server.
+- For example, instead of showing only a server's name and status, it can also show its latest CPU or RAM metric.
+2. New files
+api.ts, alerts.ts, .env.example
+- These files didn't exist, so they were created.
+- They help the frontend communicate with the backend, manage alerts, and provide an example configuration file.
+3. Git
+.gitignore
+
+- Added one line to make sure .env.example is included when pushing code to GitHub.
+4. Login system
+auth-provider.tsx
+- Before: The login system accepted an email and role and created a fake user directly in the browser.
+- Now: It asks for an email and password and checks them with the backend.
+- It also saves the login token so the user stays authenticated.
+5. Login page
+login/page.tsx
+- Before: Email and password were already filled in, and literally any password worked.
+- Now: Both fields are empty when you open the page, and the backend checks whether the credentials are correct.
+- Added a message saying "Signing in..." while logging in.
+- Updated the text at the bottom.
+- The role cards now use example email addresses.
+6. Alerts page
+alerts/page.tsx
+- Before: Alerts were just sample data.
+- Now: The page gets real alerts from the backend.
+- The buttons now perform real actions through the API instead of just changing things visually.
+7. Incidents page
+incidents/page.tsx
+- Removed fake incidents.
+- Removed the form for creating incidents and the delete button.
+- Changed the priority levels:
+  - Critical
+  - Warning
+  - Info
+8. Infrastructure page
+infrastructure/page.tsx
+- Removed the fake servers.
+- Added a real form to add servers.
+- Delete now actually deletes a server through the backend.
+- Replaced operating system information with provider and region.
+- Changed disk percentage into storage size in GB.
+- Users with viewer permissions can no longer add or delete servers.
+9. Monitoring page
+monitoring/page.tsx
+- Removed fake monitoring data.
+- Removed the Storage card, network information, 6-hour filter and percentage changes.
+10. Dashboard
+dashboard-client.tsx
+- Removed fake statistics and information.
+- Removed comparisons with last month.
+- Removed the storage bar and Infrastructure Health section.
+- Removed the three-dot and Today buttons.
+- The "View all" button now opens the actual page.
+11. Dashboard notifications
+dashboard-layout.tsx
+
+- Replaced three fake notifications with real open alerts.
+12. Sidebar
+sidebar.tsx
+- Before: It always displayed 3 alerts.
+- Now: It displays the actual number of open alerts.
+13. Settings
+settings/page.tsx
+- Before: Clicking "Save Changes" only displayed a message saying "Saved". Nothing was actually saved.
+- Now: It really saves profile changes and password changes.
+- Added fields to enter and confirm the new password.
