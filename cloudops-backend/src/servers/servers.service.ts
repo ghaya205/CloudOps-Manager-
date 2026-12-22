@@ -79,7 +79,14 @@ export class ServersService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.server.findMany({
         where,
-        include: this.listInclude,
+        include: {
+          ...this.listInclude,
+          metrics: {
+            orderBy: { timestamp: 'desc' },
+            take: 1,
+            select: { cpuPercent: true, ramPercent: true, timestamp: true },
+          },
+        },
         orderBy: parseSort(
           query.sort,
           ['name', 'provider', 'region', 'status', 'createdAt'],
@@ -92,7 +99,14 @@ export class ServersService {
       }),
       this.prisma.server.count({ where }),
     ]);
-    return paginated(data, total, query);
+    return paginated(
+      data.map(({ metrics, ...server }) => ({
+        ...server,
+        latestMetric: metrics[0] ?? null,
+      })),
+      total,
+      query,
+    );
   }
 
   async findOne(id: string) {
