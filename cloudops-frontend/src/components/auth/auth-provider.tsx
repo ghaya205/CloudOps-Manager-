@@ -3,6 +3,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -10,11 +11,21 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type { User, UserRole } from "@/lib/auth";
+import { api, TOKEN_KEY, UNAUTHORIZED_EVENT } from "@/lib/api";
+
+type ApiUser = { name: string; email: string; role: "ADMIN" | "DEVOPS" | "VIEWER" };
+
+const toUser = (u: ApiUser): User => ({
+  name: u.name,
+  email: u.email,
+  role: u.role.toLowerCase() as UserRole,
+});
 
 type AuthContextType = {
   user: User | null;
   loading: boolean;
-  login: (email: string, role: UserRole) => boolean;
+  login: (email: string, password: string) => Promise<void>;
+  updateUser: (user: ApiUser) => void;
   logout: () => void;
 };
 
@@ -25,47 +36,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    const savedUser = localStorage.getItem("cloudops-user");
-
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser) as User);
-      } catch {
-        localStorage.removeItem("cloudops-user");
-      }
-    }
-
-    setLoading(false);
-  }, []);
-
-  const login = (email: string, role: UserRole) => {
-    const names: Record<UserRole, string> = {
-      admin: "Administrator",
-      devops: "DevOps Engineer",
-      viewer: "Viewer",
-    };
-
-    const newUser: User = {
-      name: names[role],
-      email,
-      role,
-    };
-
-    localStorage.setItem("cloudops-user", JSON.stringify(newUser));
-    setUser(newUser);
-
-    return true;
-  };
-
-  const logout = () => {
-    localStorage.removeItem("cloudops-user");
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
     router.push("/login");
+  }, [router]);
+
+  useEffect(() => {
+    localStorage.removeItem("cloudops-user");
+    const restore = localStorage.getItem(TOKEN_KEY)
+      ? api<ApiUser>("/auth/me").then((me) => setUser(toUser(me)))
+      : Promise.resolve();
+    restore.catch(() => {}).finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, logout);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+  }, [logout]);
+
+  const login = async (email: string, password: string) => {
+    const result = await api<{ accessToken: string; user: ApiUser }>(
+      "/auth/login",
+      "POST",
+      { email, password },
+    );
+    localStorage.setItem(TOKEN_KEY, result.accessToken);
+    setUser(toUser(result.user));
   };
 
+  const updateUser = (next: ApiUser) => setUser(toUser(next));
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );
