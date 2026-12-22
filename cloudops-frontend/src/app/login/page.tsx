@@ -19,13 +19,14 @@ export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState("admin@cloudops.com");
-  const [password, setPassword] = useState("abcd1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>("admin");
+  const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
@@ -34,8 +35,14 @@ export default function LoginPage() {
       return;
     }
 
-    login(email.trim(), role);
-    router.push("/");
+    setSubmitting(true);
+    try {
+      await login(email.trim(), password);
+      router.push("/");
+    } catch (e) {
+      setError((e as Error).message);
+      setSubmitting(false);
+    }
   };
 
   const roles = [
@@ -148,10 +155,10 @@ export default function LoginPage() {
                         setRole(item.id);
                         setEmail(
                           item.id === "admin"
-                            ? "admin@cloudops.com"
+                            ? "admin@example.com"
                             : item.id === "devops"
-                              ? "devops@cloudops.com"
-                              : "viewer@cloudops.com"
+                              ? "devops@example.com"
+                              : "viewer@example.com"
                         );
                       }}
                       className={`flex flex-col items-center gap-2 p-3 rounded-xl border text-center transition ${
@@ -228,15 +235,16 @@ export default function LoginPage() {
 
             <button
               type="submit"
+              disabled={submitting}
               className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition"
             >
-              Sign in
+              {submitting ? "Signing in..." : "Sign in"}
               <ArrowRight size={18} />
             </button>
           </form>
 
           <p className="text-xs text-center text-[var(--text-muted)] mt-8">
-            Demo mode: select a role and enter any non-empty password.
+            Accounts are created by your administrator.
           </p>
         </div>
       </section>
