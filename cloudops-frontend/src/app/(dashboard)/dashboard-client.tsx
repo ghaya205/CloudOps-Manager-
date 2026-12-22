@@ -25,7 +25,6 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import { DashboardLayout } from "@/components/dashboard-layout";
 
 const metrics = [
   {
@@ -141,7 +140,7 @@ const incidents = [
 
 export default function Home() {
   return (
-    <DashboardLayout>
+    <>
       <div className="space-y-8">
 
         {/* Page heading */}
@@ -450,6 +449,6 @@ export default function Home() {
         </div>
 
       </div>
-    </DashboardLayout>
+    </>
   );
 }
