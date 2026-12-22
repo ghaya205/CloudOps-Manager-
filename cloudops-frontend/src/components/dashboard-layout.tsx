@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAlerts, severityLabel } from "@/lib/alerts";
 import Link from "next/link";
 import { Chatbot } from "@/components/chatbot/chatbot";
 
@@ -28,7 +29,7 @@ import { useTheme } from "@/components/themeProvider";
 import { useAuth } from "@/components/auth/auth-provider";
 
 type Notification = {
-  id: number;
+  id: string;
   title: string;
   message: string;
   time: string;
@@ -70,36 +71,6 @@ const searchItems = [
   },
 ];
 
-const initialNotifications: Notification[] = [
-  {
-    id: 1,
-    title: "High CPU Usage",
-    message: "A monitored resource has exceeded its CPU threshold.",
-    time: "5 minutes ago",
-    severity: "critical",
-    read: false,
-    href: "/alerts",
-  },
-  {
-    id: 2,
-    title: "Infrastructure Warning",
-    message: "A server requires attention.",
-    time: "20 minutes ago",
-    severity: "warning",
-    read: false,
-    href: "/infrastructure",
-  },
-  {
-    id: 3,
-    title: "Monitoring Update",
-    message: "Monitoring data has been refreshed.",
-    time: "1 hour ago",
-    severity: "info",
-    read: true,
-    href: "/monitoring",
-  },
-];
-
 export function DashboardLayout({
   children,
 }: {
@@ -113,8 +84,20 @@ export function DashboardLayout({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const [notifications, setNotifications] =
-    useState<Notification[]>(initialNotifications);
+  const [readIds, setReadIds] = useState<string[]>([]);
+  const { data: alerts } = useAlerts();
+  const notifications: Notification[] = (alerts ?? [])
+    .filter((a) => a.status === "OPEN")
+    .slice(0, 10)
+    .map((a) => ({
+      id: a.id,
+      title: `${severityLabel[a.severity]} on ${a.server.name}`,
+      message: a.message,
+      time: new Date(a.openedAt).toLocaleString(),
+      severity: severityLabel[a.severity].toLowerCase() as Notification["severity"],
+      read: readIds.includes(a.id),
+      href: "/alerts",
+    }));
 
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -143,23 +126,12 @@ export function DashboardLayout({
     );
   });
 
-  const markAsRead = (id: number) => {
-    setNotifications((current) =>
-      current.map((notification) =>
-        notification.id === id
-          ? { ...notification, read: true }
-          : notification
-      )
-    );
+  const markAsRead = (id: string) => {
+    setReadIds((current) => [...current, id]);
   };
 
   const markAllAsRead = () => {
-    setNotifications((current) =>
-      current.map((notification) => ({
-        ...notification,
-        read: true,
-      }))
-    );
+    setReadIds(notifications.map((notification) => notification.id));
   };
 
   const getSeverityIcon = (severity: Notification["severity"]) => {
