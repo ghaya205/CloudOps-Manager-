@@ -6,14 +6,14 @@ import {
   Activity,
   AlertTriangle,
   Bell,
-  ArrowUpRight,
-  ArrowDownRight,
-  MoreHorizontal,
   Cpu,
-  HardDrive,
   MemoryStick,
   Clock,
 } from "lucide-react";
+
+import Link from "next/link";
+import { api, fetchAll, useApi, percent, serverStatusLabel, type ApiServer, type Summary, type Trends } from "@/lib/api";
+import { useAlerts, severityLabel } from "@/lib/alerts";
 
 import {
   AreaChart,
@@ -26,122 +26,54 @@ import {
 } from "recharts";
 
 
-const metrics = [
-  {
-    title: "Total Servers",
-    value: "128",
-    change: "+12.5%",
-    positive: true,
-    description: "vs last month",
-    icon: Server,
-    color: "text-blue-600",
-    bg: "bg-blue-50",
-  },
-  {
-    title: "Availability",
-    value: "99.98%",
-    change: "+0.4%",
-    positive: true,
-    description: "vs last month",
-    icon: Activity,
-    color: "text-emerald-600",
-    bg: "bg-emerald-50",
-  },
-  {
-    title: "Active Incidents",
-    value: "08",
-    change: "-15.2%",
-    positive: true,
-    description: "vs last month",
-    icon: AlertTriangle,
-    color: "text-amber-600",
-    bg: "bg-amber-50",
-  },
-  {
-    title: "Critical Alerts",
-    value: "03",
-    change: "+2",
-    positive: false,
-    description: "vs last month",
-    icon: Bell,
-    color: "text-red-600",
-    bg: "bg-red-50",
-  },
-];
-
-const cpuData = [
-  { time: "08:00", cpu: 35, memory: 42 },
-  { time: "09:00", cpu: 42, memory: 48 },
-  { time: "10:00", cpu: 38, memory: 45 },
-  { time: "11:00", cpu: 55, memory: 52 },
-  { time: "12:00", cpu: 48, memory: 58 },
-  { time: "13:00", cpu: 65, memory: 60 },
-  { time: "14:00", cpu: 58, memory: 55 },
-  { time: "15:00", cpu: 72, memory: 68 },
-  { time: "16:00", cpu: 62, memory: 64 },
-  { time: "17:00", cpu: 54, memory: 59 },
-];
-
-const servers = [
-  {
-    name: "PROD-WEB-01",
-    ip: "10.0.1.10",
-    type: "Web Server",
-    cpu: 42,
-    memory: 65,
-    status: "Online",
-  },
-  {
-    name: "PROD-DB-01",
-    ip: "10.0.1.20",
-    type: "Database",
-    cpu: 78,
-    memory: 82,
-    status: "Warning",
-  },
-  {
-    name: "API-SERVER-01",
-    ip: "10.0.2.10",
-    type: "Application",
-    cpu: 28,
-    memory: 45,
-    status: "Online",
-  },
-  {
-    name: "BACKUP-SRV-01",
-    ip: "10.0.2.20",
-    type: "Backup",
-    cpu: 0,
-    memory: 0,
-    status: "Offline",
-  },
-];
-
-const incidents = [
-  {
-    title: "High CPU Usage",
-    server: "PROD-DB-01",
-    severity: "Critical",
-    time: "5 min ago",
-  },
-  {
-    title: "Memory Threshold Exceeded",
-    server: "PROD-WEB-02",
-    severity: "Warning",
-    time: "18 min ago",
-  },
-  {
-    title: "Server Connection Lost",
-    server: "BACKUP-SRV-01",
-    severity: "Critical",
-    time: "32 min ago",
-  },
-];
+const loadOverview = async () => {
+  const [summary, trends, list] = await Promise.all([
+    api<Summary>("/dashboard/summary"),
+    api<Trends>("/dashboard/trends?range=day"),
+    fetchAll<ApiServer>("/servers"),
+  ]);
+  return { summary, trends, list };
+};
 
 export default function Home() {
+  const { data, error } = useApi(loadOverview);
+  const alerts = useAlerts().data ?? [];
+  const counters = data?.summary.counters;
+  const indicators = data?.summary.indicators;
+
+  const metrics = [
+    { title: "Total Servers", value: counters?.servers.total ?? "...", description: "registered", icon: Server, color: "text-blue-600", bg: "bg-blue-50" },
+    { title: "Availability", value: percent(indicators?.overallAvailabilityPercent), description: "last hour", icon: Activity, color: "text-emerald-600", bg: "bg-emerald-50" },
+    { title: "Active Incidents", value: counters?.openAlerts.total ?? "...", description: "unresolved alerts", icon: AlertTriangle, color: "text-amber-600", bg: "bg-amber-50" },
+    { title: "Critical Alerts", value: counters?.openAlerts.bySeverity.CRITICAL ?? "...", description: "unresolved", icon: Bell, color: "text-red-600", bg: "bg-red-50" },
+  ];
+
+  const cpuData = (data?.trends.usageTrend ?? []).map((point) => ({
+    time: new Date(point.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    cpu: point.cpuPercent,
+    memory: point.ramPercent,
+  }));
+
+  const servers = (data?.list ?? []).slice(0, 5).map((s) => ({
+    name: s.name,
+    ip: s.ipAddress,
+    type: s.environment.name,
+    cpu: s.latestMetric?.cpuPercent,
+    memory: s.latestMetric?.ramPercent,
+    status: serverStatusLabel[s.status],
+  }));
+
+  const incidents = alerts.slice(0, 3).map((a) => ({
+    id: a.id,
+    title: a.message,
+    server: a.server.name,
+    severity: severityLabel[a.severity],
+    time: new Date(a.openedAt).toLocaleString(),
+  }));
   return (
     <>
       <div className="space-y-8">
+        {error && <p className="text-sm text-red-500">{error}</p>}
 
         {/* Page heading */}
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -171,36 +103,15 @@ export default function Home() {
                   <div className={`rounded-xl p-3 ${metric.bg} ${metric.color}`}>
                     <Icon size={21} />
                   </div>
-                  <button
-                    className="text-[var(--text-muted)] hover:text-[var(--foreground)]"
-                    aria-label={`More options for ${metric.title}`}
-                  >
-                    <MoreHorizontal size={20} />
-                  </button>
                 </div>
 
                 <p className="mt-5 text-sm text-[var(--text-secondary)]">
                   {metric.title}
                 </p>
 
-                <div className="mt-1 flex items-end justify-between">
-                  <h2 className="text-3xl font-bold text-[var(--foreground)]">
-                    {metric.value}
-                  </h2>
-
-                  <span
-                    className={`flex items-center gap-1 text-xs font-semibold ${
-                      metric.positive ? "text-emerald-600" : "text-red-500"
-                    }`}
-                  >
-                    {metric.positive ? (
-                      <ArrowUpRight size={15} />
-                    ) : (
-                      <ArrowDownRight size={15} />
-                    )}
-                    {metric.change}
-                  </span>
-                </div>
+                <h2 className="mt-1 text-3xl font-bold text-[var(--foreground)]">
+                  {metric.value}
+                </h2>
 
                 <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {metric.description}
@@ -223,9 +134,6 @@ export default function Home() {
                   CPU and memory utilization
                 </p>
               </div>
-              <button className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-                Today
-              </button>
             </div>
 
             <div className="h-72 w-full">
@@ -287,9 +195,8 @@ export default function Home() {
 
             <div className="mt-8 space-y-7">
               {[
-                { name: "CPU Usage", value: 64, icon: Cpu, color: "bg-blue-600" },
-                { name: "Memory Usage", value: 72, icon: MemoryStick, color: "bg-cyan-500" },
-                { name: "Storage Usage", value: 48, icon: HardDrive, color: "bg-violet-500" },
+                { name: "CPU Usage", value: indicators?.averageCpuPercent, icon: Cpu, color: "bg-blue-600" },
+                { name: "Memory Usage", value: indicators?.averageRamPercent, icon: MemoryStick, color: "bg-cyan-500" },
               ].map((item) => {
                 const Icon = item.icon;
 
@@ -301,14 +208,14 @@ export default function Home() {
                         {item.name}
                       </span>
                       <span className="text-sm font-bold text-[var(--foreground)]">
-                        {item.value}%
+                        {percent(item.value)}
                       </span>
                     </div>
 
                     <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-secondary)]">
                       <div
                         className={`h-full rounded-full ${item.color}`}
-                        style={{ width: `${item.value}%` }}
+                        style={{ width: `${item.value ?? 0}%` }}
                       />
                     </div>
                   </div>
@@ -316,14 +223,6 @@ export default function Home() {
               })}
             </div>
 
-            <div className="mt-9 rounded-xl bg-blue-50 p-4">
-              <p className="text-sm font-semibold text-blue-900">
-                Infrastructure Health
-              </p>
-              <p className="mt-1 text-xs text-blue-700">
-                Overall resource utilization is within expected limits.
-              </p>
-            </div>
           </div>
         </div>
 
@@ -338,9 +237,9 @@ export default function Home() {
                 Overview of registered servers
               </p>
             </div>
-            <button className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+            <Link href="/infrastructure" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
               View all
-            </button>
+            </Link>
           </div>
 
           <div className="overflow-x-auto">
@@ -373,17 +272,17 @@ export default function Home() {
                       {server.type}
                     </td>
                     <td className="px-6 py-4 text-[var(--foreground)]">
-                      {server.cpu}%
+                      {percent(server.cpu)}
                     </td>
                     <td className="px-6 py-4 text-[var(--foreground)]">
-                      {server.memory}%
+                      {percent(server.memory)}
                     </td>
                     <td className="px-6 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${
                           server.status === "Online"
                             ? "bg-emerald-100 text-emerald-700"
-                            : server.status === "Warning"
+                            : server.status === "Maintenance"
                               ? "bg-amber-100 text-amber-700"
                               : "bg-red-100 text-red-700"
                         }`}
@@ -409,15 +308,15 @@ export default function Home() {
                 Latest infrastructure events
               </p>
             </div>
-            <button className="text-sm font-semibold text-blue-600">
+            <Link href="/alerts" className="text-sm font-semibold text-blue-600">
               View all
-            </button>
+            </Link>
           </div>
 
           <div className="space-y-5">
             {incidents.map((incident) => (
               <div
-                key={incident.title}
+                key={incident.id}
                 className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4 last:border-0 last:pb-0"
               >
                 <div className="flex items-center gap-3">
