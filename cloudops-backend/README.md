@@ -13,3 +13,4 @@ npm run start:dev               # http://localhost:3001  ·  Swagger: /api/docs 
 npx prisma studio
 ```
 
+test:npx prisma db execute --file test-data.sql
