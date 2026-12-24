@@ -13,6 +13,17 @@ export function rangeStart(range: MetricRange, now = new Date()): Date {
   return new Date(now.getTime() - RANGE_MS[range]);
 }
 
+export function isBreached(
+  value: number,
+  operator: 'GT' | 'GTE' | 'LT' | 'LTE',
+  threshold: number,
+): boolean {
+  if (operator === 'GT') return value > threshold;
+  if (operator === 'GTE') return value >= threshold;
+  if (operator === 'LT') return value < threshold;
+  return value <= threshold;
+}
+
 @Injectable()
 export class MetricsService {
   
@@ -37,7 +48,7 @@ export class MetricsService {
   /** FR-M1: stores one CPU/RAM sample. The scheduler (phase 6) calls this too. */
   async ingest(dto: IngestMetricDto) {
     await this.assertServer(dto.serverId);
-    return this.prisma.metric.create({
+    const metric = await this.prisma.metric.create({
       data: {
         serverId: dto.serverId,
         cpuPercent: dto.cpuPercent,
@@ -45,6 +56,52 @@ export class MetricsService {
         timestamp: dto.timestamp ? new Date(dto.timestamp) : undefined,
       },
     });
+    await this.raiseAlerts(metric);
+    return metric;
+  }
+
+  private async raiseAlerts(metric: {
+    serverId: string;
+    cpuPercent: number;
+    ramPercent: number;
+  }) {
+    const server = await this.prisma.server.findUniqueOrThrow({
+      where: { id: metric.serverId },
+      select: { name: true },
+    });
+    const rules = await this.prisma.alertRule.findMany({
+      where: {
+        enabled: true,
+        metric: { in: ['CPU', 'RAM'] },
+        OR: [{ serverId: null }, { serverId: metric.serverId }],
+      },
+    });
+
+    for (const rule of rules) {
+      const value =
+        rule.metric === 'CPU' ? metric.cpuPercent : metric.ramPercent;
+      if (!isBreached(value, rule.operator, rule.threshold)) continue;
+
+      const existing = await this.prisma.alert.findFirst({
+        where: {
+          serverId: metric.serverId,
+          ruleId: rule.id,
+          status: { not: 'RESOLVED' },
+        },
+        select: { id: true },
+      });
+      if (existing) continue;
+
+      const direction = rule.operator.startsWith('G') ? 'high' : 'low';
+      await this.prisma.alert.create({
+        data: {
+          serverId: metric.serverId,
+          ruleId: rule.id,
+          severity: rule.severity,
+          message: `${rule.metric} ${direction} on ${server.name}: ${Math.round(value)}% (threshold ${rule.threshold}%)`,
+        },
+      });
+    }
   }
 
   /** Oldest to newest, so charts can plot the array as is. Never unbounded (NFR-6). */
