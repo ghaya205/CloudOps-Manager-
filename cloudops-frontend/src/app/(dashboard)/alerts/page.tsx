@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useAlerts, severityLabel } from "@/lib/alerts";
 import {
   Bell,
@@ -39,6 +40,8 @@ const statusStyles: Record<AlertStatus, string> = {
 };
 
 export default function AlertsPage() {
+  const { user } = useAuth();
+  const canHandle = user?.role !== "viewer";
   const { data, error, act } = useAlerts();
   const alerts = useMemo(
     () =>
@@ -290,7 +293,7 @@ export default function AlertsPage() {
 
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2">
-                      {alert.status === "Active" && (
+                      {canHandle && alert.status === "Active" && (
                         <button
                           onClick={() =>
                             act(alert.id, "acknowledge")
@@ -302,7 +305,7 @@ export default function AlertsPage() {
                         </button>
                       )}
 
-                      {alert.status !== "Resolved" && (
+                      {canHandle && alert.status !== "Resolved" && (
                         <button
                           onClick={() => act(alert.id, "resolve")}
                           title="Resolve alert"

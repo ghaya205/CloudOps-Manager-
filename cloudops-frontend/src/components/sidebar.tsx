@@ -16,6 +16,7 @@ import {
   ChevronRight,
   CircleUserRound,
   LogOut,
+  Users,
 } from "lucide-react";
 
 import { useAlerts } from "@/lib/alerts";
@@ -28,6 +29,7 @@ const navigation = [
   { name: "Monitoring", href: "/monitoring", section: "monitoring", icon: Activity },
   { name: "Incidents", href: "/incidents", section: "incidents", icon: AlertTriangle },
   { name: "Alerts", href: "/alerts", section: "alerts", icon: Bell },
+  { name: "Users", href: "/users", section: "users", icon: Users },
   { name: "Settings", href: "/settings", section: "settings", icon: Settings },
 ];
 

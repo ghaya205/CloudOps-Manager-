@@ -46,6 +46,7 @@ export function hasPermission(
       "monitoring",
       "incidents",
       "alerts",
+      "users",
       "settings",
     ],
     devops: [
@@ -54,11 +55,15 @@ export function hasPermission(
       "monitoring",
       "incidents",
       "alerts",
+      "settings",
     ],
     viewer: [
       "overview",
       "infrastructure",
       "monitoring",
+      "incidents",
+      "alerts",
+      "settings",
     ],
   };
 

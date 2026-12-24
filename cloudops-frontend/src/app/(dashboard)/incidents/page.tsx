@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useAlerts, severityLabel } from "@/lib/alerts";
 import {
   AlertTriangle,
@@ -50,6 +51,8 @@ const statusStyles: Record<IncidentStatus, string> = {
 };
 
 export default function IncidentsPage() {
+  const { user } = useAuth();
+  const canHandle = user?.role !== "viewer";
   const { data, error, act } = useAlerts();
   const incidents = useMemo<Incident[]>(
     () =>
@@ -393,7 +396,7 @@ export default function IncidentsPage() {
               </label>
               <select
                 value={selectedIncident.status}
-                disabled={selectedIncident.status === "Resolved"}
+                disabled={!canHandle || selectedIncident.status === "Resolved"}
                 onChange={(e) => act(selectedIncident.id, e.target.value === "Resolved" ? "resolve" : "acknowledge")}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-3 text-sm text-[var(--foreground)] outline-none focus:border-blue-500"
               >
