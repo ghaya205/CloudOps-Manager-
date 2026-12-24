@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, fetchAll, useApi, percent, serverStatusLabel, ALERTS_EVENT, type ApiServer } from "@/lib/api";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
@@ -52,6 +52,32 @@ export default function InfrastructurePage() {
   const { user } = useAuth();
   const canWrite = user?.role !== "viewer";
   const { data, error, reload } = useApi(loadServers);
+  const loadSimulations = useCallback(
+    () =>
+      canWrite
+        ? api<{ serverIds: string[] }>("/metrics/simulation")
+        : Promise.resolve({ serverIds: [] as string[] }),
+    [canWrite],
+  );
+  const simulations = useApi(loadSimulations);
+  const simulated = simulations.data?.serverIds ?? [];
+  const simulating = simulated.length > 0;
+
+  useEffect(() => {
+    if (!simulating) return;
+    const timer = window.setInterval(reload, 5000);
+    return () => window.clearInterval(timer);
+  }, [simulating, reload]);
+
+  const toggleSimulation = async (id: string) => {
+    try {
+      await api(`/metrics/simulation/${id}`, simulated.includes(id) ? "DELETE" : "POST");
+      simulations.reload();
+      reload();
+    } catch (e) {
+      window.alert((e as Error).message);
+    }
+  };
   const projects = useApi(loadProjects).data ?? [];
   const [formError, setFormError] = useState("");
   const servers = useMemo(
@@ -332,6 +358,14 @@ export default function InfrastructurePage() {
                   </td>
 
                   <td className="px-5 py-4 text-right">
+                    {canWrite && server.environment.name !== "PRODUCTION" && (
+                      <button
+                        onClick={() => toggleSimulation(server.id)}
+                        className="mr-2 text-xs font-semibold text-blue-600"
+                      >
+                        {simulated.includes(server.id) ? "Pause simulation" : "Simulate"}
+                      </button>
+                    )}
                     {canWrite && <button
                       onClick={() => deleteServer(server.id)}
                       title="Delete server"
