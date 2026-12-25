@@ -1,0 +1,15 @@
+{
+  "name": "cloudops",
+  "private": true,
+  "scripts": {
+    "setup": "npm install && npm --prefix cloudops-backend install && npm --prefix cloudops-frontend install",
+    "db:migrate": "npm --prefix cloudops-backend run db:migrate",
+    "db:seed": "npm --prefix cloudops-backend run db:seed",
+    "dev:back": "npm --prefix cloudops-backend run start:dev",
+    "dev:front": "npm --prefix cloudops-frontend run dev -- -p 3002",
+    "dev": "concurrently -n back,front -c blue,green \"npm run dev:back\" \"npm run dev:front\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

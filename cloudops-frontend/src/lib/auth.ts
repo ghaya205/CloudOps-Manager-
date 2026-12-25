@@ -46,6 +46,7 @@ export function hasPermission(
       "monitoring",
       "incidents",
       "alerts",
+      "alert-rules",
       "users",
       "settings",
     ],
@@ -55,6 +56,7 @@ export function hasPermission(
       "monitoring",
       "incidents",
       "alerts",
+      "alert-rules",
       "settings",
     ],
     viewer: [
