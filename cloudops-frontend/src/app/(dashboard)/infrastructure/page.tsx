@@ -358,7 +358,7 @@ export default function InfrastructurePage() {
                   </td>
 
                   <td className="px-5 py-4 text-right">
-                    {canWrite && server.environment.name !== "PRODUCTION" && (
+                    {canWrite && (
                       <button
                         onClick={() => toggleSimulation(server.id)}
                         className="mr-2 text-xs font-semibold text-blue-600"

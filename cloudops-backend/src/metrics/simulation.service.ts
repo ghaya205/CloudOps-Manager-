@@ -28,9 +28,7 @@ export class SimulationService implements OnModuleDestroy {
       select: { environment: { select: { name: true } } },
     });
     if (!server) throw new NotFoundException('Server not found');
-    if (server.environment.name === 'PRODUCTION') {
-      throw new BadRequestException('Production servers cannot be simulated');
-    }
+
     if (!this.timers.has(serverId)) {
       this.timers.set(
         serverId,
