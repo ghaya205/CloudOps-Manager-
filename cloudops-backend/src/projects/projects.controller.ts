@@ -39,6 +39,12 @@ export class ProjectsController {
     return this.projects.findAll(query);
   }
 
+  @Roles(...WRITE_ROLES)
+  @Get('assignable-users')
+  assignableUsers() {
+    return this.projects.assignableUsers();
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.projects.findOne(id);

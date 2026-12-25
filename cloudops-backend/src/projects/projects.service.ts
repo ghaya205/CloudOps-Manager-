@@ -96,6 +96,14 @@ export class ProjectsService {
     return paginated(data, total, query);
   }
 
+  assignableUsers() {
+    return this.prisma.user.findMany({
+      where: { active: true },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async findOne(id: string) {
     const project = await this.prisma.project.findUnique({
       where: { id },
