@@ -17,6 +17,8 @@ import {
   CircleUserRound,
   LogOut,
   Users,
+  FolderKanban,
+  UsersRound,
   SlidersHorizontal,
 } from "lucide-react";
 
@@ -30,6 +32,8 @@ const navigation = [
   { name: "Monitoring", href: "/monitoring", section: "monitoring", icon: Activity },
   { name: "Incidents", href: "/incidents", section: "incidents", icon: AlertTriangle },
   { name: "Alerts", href: "/alerts", section: "alerts", icon: Bell },
+  { name: "Projects", href: "/projects", section: "projects", icon: FolderKanban },
+  { name: "Teams", href: "/teams", section: "teams", icon: UsersRound },
   { name: "Alert rules", href: "/alert-rules", section: "alert-rules", icon: SlidersHorizontal },
   { name: "Users", href: "/users", section: "users", icon: Users },
   { name: "Settings", href: "/settings", section: "settings", icon: Settings },
