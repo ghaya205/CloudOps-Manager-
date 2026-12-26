@@ -3,6 +3,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, fetchAll, useApi, percent, serverStatusLabel, ALERTS_EVENT, type ApiServer } from "@/lib/api";
+import { Modal } from "@/components/ui-kit";
+import { field, primary, useAction } from "@/lib/ui";
 import { useAuth } from "@/components/auth/auth-provider";
 import {
   Server,
@@ -80,6 +82,18 @@ export default function InfrastructurePage() {
   };
   const projects = useApi(loadProjects).data ?? [];
   const [formError, setFormError] = useState("");
+  const [editing, setEditing] = useState<ApiServer | null>(null);
+  const action = useAction(reload);
+
+  const saveServer = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const body = Object.fromEntries([
+      ...fields.map(([key, , type]) => [key, type === "number" ? Number(form.get(key)) : String(form.get(key)).trim()]),
+      ["status", form.get("status")],
+    ]);
+    if (await action.run(() => api(`/servers/${editing?.id}`, "PATCH", body))) setEditing(null);
+  };
   const servers = useMemo(
     () =>
       (data ?? []).map((s) => ({
@@ -366,6 +380,14 @@ export default function InfrastructurePage() {
                         {simulated.includes(server.id) ? "Pause simulation" : "Simulate"}
                       </button>
                     )}
+                    {canWrite && (
+                      <button
+                        onClick={() => setEditing(data?.find((s) => s.id === server.id) ?? null)}
+                        className="mr-2 text-xs font-semibold text-amber-600"
+                      >
+                        Edit
+                      </button>
+                    )}
                     {canWrite && <button
                       onClick={() => deleteServer(server.id)}
                       title="Delete server"
@@ -435,6 +457,28 @@ export default function InfrastructurePage() {
             </form>
           </div>
         </div>
+      )}
+      {editing && (
+        <Modal title="Edit server" onClose={() => setEditing(null)}>
+          <form onSubmit={saveServer} className="max-h-[70vh] space-y-3 overflow-y-auto">
+            {fields.map(([key, label, type]) => (
+              <label key={key} className="block text-sm">
+                {label}
+                <input name={key} type={type} min={1} required defaultValue={editing[key]} className={`${field} w-full`} />
+              </label>
+            ))}
+            <label className="block text-sm">
+              Status
+              <select name="status" defaultValue={editing.status} className={`${field} w-full`}>
+                {["ACTIVE", "INACTIVE", "MAINTENANCE", "UNAVAILABLE"].map((status) => (
+                  <option key={status}>{status}</option>
+                ))}
+              </select>
+            </label>
+            {action.message && <p className="text-sm text-red-500">{action.message}</p>}
+            <button type="submit" className={`${primary} w-full`}>Save changes</button>
+          </form>
+        </Modal>
       )}
     </div>
   );
