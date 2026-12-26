@@ -67,7 +67,13 @@ Frontend, in a second terminal:
 cd cloudops-frontend
 npm run dev
 ```
-
+or  from root :
+```bash
+npm run setup
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
 - Application: http://localhost:3002
 - API documentation: http://localhost:3001/api/docs
 - Health check: http://localhost:3001/health
