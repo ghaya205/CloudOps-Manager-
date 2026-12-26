@@ -258,3 +258,18 @@ model Alert {
   @@index([status, severity])
   @@index([ruleId])
 }
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String
+  userName   String
+  userEmail  String
+  action     String
+  resource   String
+  resourceId String?
+  label      String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([resource, action])
+}

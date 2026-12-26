@@ -17,6 +17,7 @@ import {
   CircleUserRound,
   LogOut,
   Users,
+  History,
   AppWindow,
   FolderKanban,
   UsersRound,
@@ -38,6 +39,7 @@ const navigation = [
   { name: "Teams", href: "/teams", section: "teams", icon: UsersRound },
   { name: "Alert rules", href: "/alert-rules", section: "alert-rules", icon: SlidersHorizontal },
   { name: "Users", href: "/users", section: "users", icon: Users },
+  { name: "Audit trail", href: "/audit", section: "audit", icon: History },
   { name: "Settings", href: "/settings", section: "settings", icon: Settings },
 ];
 

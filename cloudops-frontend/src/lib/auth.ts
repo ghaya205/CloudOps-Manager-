@@ -46,6 +46,7 @@ export function hasPermission(
       "monitoring",
       "incidents",
       "alerts",
+      "audit",
       "alert-rules",
       "users",
       "projects",
