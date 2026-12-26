@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEnum,
   IsISO8601,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -43,4 +44,11 @@ export class HandleAlertDto {
   @IsString()
   @MaxLength(500)
   comment?: string;
+}
+
+export class CommentAlertDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  comment!: string;
 }

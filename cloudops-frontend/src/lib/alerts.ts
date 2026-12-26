@@ -25,7 +25,18 @@ export function useAlerts() {
     }
   };
 
-  return { data, error, act };
+  const comment = async (id: string, text: string) => {
+    try {
+      await api(`/alerts/${id}/comment`, "PATCH", { comment: text });
+      window.dispatchEvent(new Event(ALERTS_EVENT));
+      return true;
+    } catch (e) {
+      window.alert((e as Error).message);
+      return false;
+    }
+  };
+
+  return { data, error, act, comment };
 }
 
 export const severityLabel = {

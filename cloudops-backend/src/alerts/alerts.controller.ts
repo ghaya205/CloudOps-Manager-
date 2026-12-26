@@ -13,7 +13,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { WRITE_ROLES } from '../common/constants.js';
 import type { AuthUser } from '../common/interfaces/auth-user.interface.js';
 import { AlertsService } from './alerts.service.js';
-import { HandleAlertDto, QueryAlertsDto } from './dto/alert.dto.js';
+import { CommentAlertDto, HandleAlertDto, QueryAlertsDto } from './dto/alert.dto.js';
 
 @ApiTags('Alerts')
 @ApiBearerAuth()
@@ -33,6 +33,15 @@ export class AlertsController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.alerts.findOne(id);
+  }
+
+  @Roles(...WRITE_ROLES)
+  @Patch(':id/comment')
+  comment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CommentAlertDto,
+  ) {
+    return this.alerts.comment(id, dto.comment);
   }
 
   @Roles(...WRITE_ROLES)

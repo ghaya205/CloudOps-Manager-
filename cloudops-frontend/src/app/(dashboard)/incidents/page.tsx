@@ -30,6 +30,7 @@ type Incident = {
   status: IncidentStatus;
   date: string;
   assignee: string;
+  comment: string;
 };
 
 const incidentStatus = {
@@ -53,13 +54,14 @@ const statusStyles: Record<IncidentStatus, string> = {
 export default function IncidentsPage() {
   const { user } = useAuth();
   const canHandle = user?.role !== "viewer";
-  const { data, error, act } = useAlerts();
+  const { data, error, act, comment } = useAlerts();
   const incidents = useMemo<Incident[]>(
     () =>
       (data ?? []).map((a) => ({
         id: a.id,
         title: a.message,
-        description: a.comment ?? a.message,
+        description: a.message,
+        comment: a.comment ?? "",
         server: a.server.name,
         category: a.rule?.metric ?? "Other",
         priority: severityLabel[a.severity],
@@ -405,6 +407,33 @@ export default function IncidentsPage() {
                 <option>Resolved</option>
               </select>
             </div>
+
+            <form
+              key={selectedIncident.id}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const text = String(new FormData(e.currentTarget).get("comment")).trim();
+                if (text && (await comment(selectedIncident.id, text))) window.alert("Comment saved");
+              }}
+              className="mt-4 space-y-2"
+            >
+              <label className="block text-sm font-medium text-[var(--foreground)]">
+                Comment
+                <textarea
+                  name="comment"
+                  maxLength={500}
+                  readOnly={!canHandle}
+                  defaultValue={selectedIncident.comment}
+                  placeholder="No comment yet"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2 text-sm"
+                />
+              </label>
+              {canHandle && (
+                <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                  Save comment
+                </button>
+              )}
+            </form>
 
             <button
               onClick={() => setSelectedIncident(null)}

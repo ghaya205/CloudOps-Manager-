@@ -59,6 +59,15 @@ export class AlertsService {
     return alert;
   }
 
+  async comment(id: string, comment: string) {
+    await this.findOne(id);
+    return this.prisma.alert.update({
+      where: { id },
+      data: { comment },
+      include,
+    });
+  }
+
   async acknowledge(id: string, userId: string, dto: HandleAlertDto) {
     const alert = await this.findOne(id);
     if (alert.status !== 'OPEN') {
