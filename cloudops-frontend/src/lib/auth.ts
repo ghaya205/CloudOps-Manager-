@@ -50,6 +50,7 @@ export function hasPermission(
       "users",
       "projects",
       "teams",
+      "applications",
       "settings",
     ],
     devops: [
@@ -61,6 +62,7 @@ export function hasPermission(
       "alert-rules",
       "projects",
       "teams",
+      "applications",
       "settings",
     ],
     viewer: [
@@ -71,6 +73,7 @@ export function hasPermission(
       "alerts",
       "projects",
       "teams",
+      "applications",
       "settings",
     ],
   };
