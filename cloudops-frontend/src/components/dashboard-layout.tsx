@@ -60,11 +60,6 @@ const searchItems = [
     href: "/incidents",
   },
   {
-    title: "Alerts",
-    description: "View and manage alerts",
-    href: "/alerts",
-  },
-  {
     title: "Settings",
     description: "Application settings",
     href: "/settings",
@@ -96,7 +91,7 @@ export function DashboardLayout({
       time: new Date(a.openedAt).toLocaleString(),
       severity: severityLabel[a.severity].toLowerCase() as Notification["severity"],
       read: readIds.includes(a.id),
-      href: "/alerts",
+      href: "/incidents",
     }));
 
   const { theme, toggleTheme } = useTheme();
@@ -403,7 +398,7 @@ export function DashboardLayout({
 
                   <div className="border-t border-[var(--border)] p-3 text-center">
                     <Link
-                      href="/alerts"
+                      href="/incidents"
                       onClick={closeMenus}
                       className="text-xs font-semibold text-blue-500 hover:underline"
                     >

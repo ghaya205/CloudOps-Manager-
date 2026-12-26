@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { Check, UserCheck } from "lucide-react";
 import { useAlerts, severityLabel } from "@/lib/alerts";
 import {
   AlertTriangle,
@@ -279,6 +280,9 @@ export default function IncidentsPage() {
                     <p className="mt-1 text-xs text-[var(--text-secondary)]">
                       {incident.id}
                     </p>
+                    {incident.comment && (
+                      <p className="mt-1 max-w-xs truncate text-xs text-blue-600">Comment: {incident.comment}</p>
+                    )}
                   </td>
 
                   <td className="px-5 py-4">
@@ -320,6 +324,16 @@ export default function IncidentsPage() {
                       >
                         <Eye size={17} />
                       </button>
+                      {canHandle && incident.status === "Open" && (
+                        <button onClick={() => act(incident.id, "acknowledge")} title="Acknowledge" className="rounded-lg p-2 text-amber-600 hover:bg-amber-500/10">
+                          <UserCheck size={17} />
+                        </button>
+                      )}
+                      {canHandle && incident.status !== "Resolved" && (
+                        <button onClick={() => act(incident.id, "resolve")} title="Resolve" className="rounded-lg p-2 text-emerald-600 hover:bg-emerald-500/10">
+                          <Check size={17} />
+                        </button>
+                      )}
 
                     </div>
                   </td>

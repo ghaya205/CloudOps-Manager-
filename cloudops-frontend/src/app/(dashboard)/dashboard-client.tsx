@@ -308,7 +308,7 @@ export default function Home() {
                 Latest infrastructure events
               </p>
             </div>
-            <Link href="/alerts" className="text-sm font-semibold text-blue-600">
+            <Link href="/incidents" className="text-sm font-semibold text-blue-600">
               View all
             </Link>
           </div>

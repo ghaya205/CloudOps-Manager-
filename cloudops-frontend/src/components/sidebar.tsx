@@ -33,7 +33,6 @@ const navigation = [
   { name: "Infrastructure", href: "/infrastructure", section: "infrastructure", icon: Server },
   { name: "Monitoring", href: "/monitoring", section: "monitoring", icon: Activity },
   { name: "Incidents", href: "/incidents", section: "incidents", icon: AlertTriangle },
-  { name: "Alerts", href: "/alerts", section: "alerts", icon: Bell },
   { name: "Applications", href: "/applications", section: "applications", icon: AppWindow },
   { name: "Projects", href: "/projects", section: "projects", icon: FolderKanban },
   { name: "Teams", href: "/teams", section: "teams", icon: UsersRound },
@@ -121,7 +120,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
                 {!collapsed && <span>{item.name}</span>}
 
-                {!collapsed && item.name === "Alerts" && openCount > 0 && (
+                {!collapsed && item.name === "Incidents" && openCount > 0 && (
                   <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
                     {openCount}
                   </span>
