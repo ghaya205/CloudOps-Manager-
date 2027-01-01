@@ -1,0 +1,86 @@
+name: cloudops
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://cloudops:${POSTGRES_PASSWORD:?set it in .env}@db:5432/cloudops?schema=public
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cloudops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: cloudops
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudops -d cloudops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Runs once: applies the migrations and creates the first users
+  migrate:
+    build:
+      context: ./cloudops-backend
+      target: build
+    command: sh -c "npm run db:migrate && npm run db:seed"
+    environment:
+      <<: *backend-env
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?set it in .env}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Platform Admin}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build: ./cloudops-backend
+    environment:
+      <<: *backend-env
+      PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      FRONTEND_URL: http://localhost:3002
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      MAIL_FROM: alerts@cloudops.local
+      OBSERVE_APP_KEY: ${OBSERVE_APP_KEY:-}
+      OBSERVE_APP_SECRET: ${OBSERVE_APP_SECRET:-}
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./cloudops-frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Catches the alert emails; read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -8,6 +8,21 @@ A web application to manage cloud infrastructure: projects, servers, application
 - Backend: NestJS, Prisma, JWT authentication
 - Database: PostgreSQL
 
+## Run with Docker
+
+Only Docker with Compose is needed (no local Node.js or PostgreSQL).
+
+```bash
+cp .env.example .env      # then change the passwords and the secret
+docker compose up --build
+```
+
+- Application: http://localhost:3002
+- API documentation: http://localhost:3001/api/docs
+- Alert emails (Mailpit): http://localhost:8025
+
+Stop with `docker compose down`. Add `-v` to also delete the database.
+
 ## Requirements
 
 - Node.js 22 or later
