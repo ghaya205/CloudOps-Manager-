@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { IngestMetricDto, MetricRange } from './dto/metrics.dto.js';
 
@@ -30,6 +31,7 @@ export class MetricsService {
   readonly intervalSeconds: number;
 
   constructor(
+    private readonly mail: MailService,
     private readonly prisma: PrismaService,
     config: ConfigService,
   ) {
@@ -93,7 +95,7 @@ export class MetricsService {
       if (existing) continue;
 
       const direction = rule.operator.startsWith('G') ? 'high' : 'low';
-      await this.prisma.alert.create({
+      const alert = await this.prisma.alert.create({
         data: {
           serverId: metric.serverId,
           ruleId: rule.id,
@@ -101,6 +103,7 @@ export class MetricsService {
           message: `${rule.metric} ${direction} on ${server.name}: ${Math.round(value)}% (threshold ${rule.threshold}%)`,
         },
       });
+      void this.mail.sendAlert(alert.severity, alert.message);
     }
   }
 
